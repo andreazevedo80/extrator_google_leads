@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progresso da Extração</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body { padding: 2rem; }
+        pre {
+            background-color: #2d2d2d;
+            color: #f1f1f1;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 300px;
+        }
+        .loader {
+            display: inline-block;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1 id="page-title">
+            Extração em Andamento
+            <progress id="progress-indicator" style="display: none;"></progress>
+        </h1>
+        <p>Acompanhe o progresso da sua extração em tempo real abaixo. Não feche esta aba.</p>
+
+        <pre id="log-output">Iniciando o processo, aguarde as primeiras mensagens...</pre>
+
+        <a href="/" role="button" id="back-button" class="secondary" style="display: none;">Voltar para a Página Inicial</a>
+    </main>
+
+    <script>
+        // Pega o ID do job a partir da URL da página
+        const job_id = window.location.pathname.split('/').pop();
+        const logOutput = document.getElementById('log-output');
+        const pageTitle = document.getElementById('page-title');
+        const backButton = document.getElementById('back-button');
+        const progressIndicator = document.getElementById('progress-indicator');
+        let initialLoad = true;
+        
+        // Função que busca o status no servidor
+        async function fetchStatus() {
+            try {
+                const response = await fetch(`/status/${job_id}`);
+                const data = await response.json();
+
+                if (initialLoad) {
+                    logOutput.textContent = ''; // Limpa a mensagem inicial
+                    progressIndicator.style.display = 'inline-block';
+                    initialLoad = false;
+                }
+
+                if (data.log_content) {
+                    logOutput.textContent = data.log_content;
+                    // Auto-scroll para o final do log
+                    logOutput.scrollTop = logOutput.scrollHeight;
+                }
+
+                // Se o job estiver completo, para de perguntar
+                if (data.status === 'complete') {
+                    clearInterval(intervalId);
+                    pageTitle.textContent = 'Extração Concluída!';
+                    backButton.style.display = 'block';
+                    progressIndicator.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Erro ao buscar status:', error);
+                logOutput.textContent += '\nErro de conexão com o servidor.';
+                clearInterval(intervalId);
+            }
+        }
+
+        // Inicia o processo, perguntando ao servidor a cada 3 segundos
+        const intervalId = setInterval(fetchStatus, 3000);
+        // Roda uma vez imediatamente
+        fetchStatus();
+    </script>
+</body>
+</html>

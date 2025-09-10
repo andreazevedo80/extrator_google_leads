@@ -1,0 +1,27 @@
+# docker-compose.yml
+version: "3.8"
+
+services:
+  # Define o nome do nosso serviço. Será usado como hostname na rede Docker.
+  extractor:
+    # Nome da imagem que será construída e usada.
+    image: extrator-web
+    # Instrui o Compose a construir a imagem a partir do Dockerfile no diretório atual ('.').
+    build: .
+    # Define um nome fixo para o contêiner para fácil identificação.
+    container_name: extrator-web-container
+    # Política de reinicialização. O contêiner irá reiniciar automaticamente a menos que seja parado manualmente.
+    restart: unless-stopped
+    # Mapeia a pasta 'output' local para a pasta '/app/output' no contêiner.
+    # Essencial para persistir os arquivos CSV gerados.
+    volumes:
+      - ./output:/app/output
+    # Conecta o contêiner à rede externa 'proxy-network'.
+    networks:
+      - proxy-network
+
+# Define as redes que serão usadas pelos serviços.
+networks:
+  # Declara que 'proxy-network' é uma rede já existente e gerenciada externamente.
+  proxy-network:
+    external: true

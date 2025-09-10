@@ -3,18 +3,199 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extrator Google Maps</title>
+    <title>Extrator Google Maps - Azevix</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
     <style>
-        body { padding: 2rem; }
-        .flash { padding: 1rem; margin-bottom: 1rem; border-radius: 0.25rem; }
-        .flash.success { background-color: #d4edda; color: #155724; }
-        .flash.error { background-color: #f8d7da; color: #721c24; }
+        body { 
+            padding: 2rem; 
+        }
+        
+        .flash { 
+            padding: 1rem; 
+            margin-bottom: 1rem; 
+            border-radius: 0.5rem; 
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .flash.success { 
+            background-color: #d4edda; 
+            color: #155724; 
+            border-left-color: #28a745;
+        }
+        
+        .flash.error { 
+            background-color: #f8d7da; 
+            color: #721c24; 
+            border-left-color: #dc3545;
+        }
+
+        /* Melhor alinhamento dos botões */
+        .actions-cell { 
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-start;
+            gap: 0.75rem; 
+            min-height: 3rem; /* Garante altura mínima consistente */
+        }
+        
+        .actions-cell form { 
+            margin: 0; /* Remove margens */
+            display: flex;
+            align-items: center;
+        }
+
+        .actions-cell button,
+        .actions-cell a[role="button"] {
+            margin: 0; /* Remove margens dos botões */
+            height: 2.5rem; /* Altura fixa para alinhamento */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 80px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border-radius: 0.375rem;
+        }
+
+        /* Efeitos melhorados para os botões */
+        .btn-download {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white !important;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #0056b3, #004085);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white !important;
+            border: none;
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+        }
+
+        .btn-delete:hover {
+            background: linear-gradient(135deg, #c82333, #a71e2a);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-delete:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+        }
+
+        /* Botão principal melhorado */
+        button[type="submit"] {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            border: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+        }
+
+        button[type="submit"]:hover {
+            background: linear-gradient(135deg, #1e7e34, #155724);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+        }
+
+        /* Animação de entrada */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Melhorias na tabela */
+        table {
+            margin-top: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        table thead {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        }
+
+        table tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        table tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+
+        /* Estilo para inputs */
+        input[type="text"],
+        input[type="number"] {
+            transition: all 0.2s ease;
+            border: 2px solid #dee2e6;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        /* Header melhorado */
+        h1 {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Loading indicator para quando formulário é submetido */
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            color: #007bff;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
     <main class="container">
-        <h1>Extrator Google Maps</h1>
+        <h1>🗺️ Extrator Google Maps - Azevix</h1>
         <p>Preencha os campos abaixo para iniciar uma nova extração de dados.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -25,39 +206,80 @@
           {% endif %}
         {% endwith %}
 
-        <form action="/extract" method="post">
-            <label for="query">Termo de Busca</label>
+        <form action="/extract" method="post" id="extractForm">
+            <label for="query">🔍 Termo de Busca</label>
             <input type="text" id="query" name="query" placeholder="Ex: restaurantes em Recife" required>
             
-            <label for="segmento">Segmento</label>
+            <label for="segmento">🏢 Segmento</label>
             <input type="text" id="segmento" name="segmento" placeholder="Ex: Alimentação" required>
+
+            <label for="max_results">📊 Quantidade Máxima (opcional)</label>
+            <input type="number" id="max_results" name="max_results" placeholder="Deixe em branco para extrair todos" min="1">
             
-            <button type="submit">Iniciar Extração</button>
+            <button type="submit" id="submitBtn">🚀 Iniciar Extração</button>
+            
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                Processando extração...
+            </div>
         </form>
 
         <hr>
 
-        <h2>Arquivos Gerados</h2>
+        <h2>📁 Arquivos Gerados</h2>
         {% if files %}
             <table>
                 <thead>
                     <tr>
-                        <th>Arquivo</th>
-                        <th>Ação</th>
+                        <th>📄 Arquivo</th>
+                        <th style="width: 20%;">⚡ Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                 {% for file in files %}
                     <tr>
-                        <td>{{ file }}</td>
-                        <td><a href="/download/{{ file }}">Baixar</a></td>
+                        <td style="word-break: break-all;">{{ file }}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <a href="/download/{{ file }}" class="btn-download" role="button">
+                                    📥 Baixar
+                                </a>
+                                
+                                <form action="{{ url_for('delete_file', filename=file) }}" method="post" onsubmit="return confirm('Tem certeza que deseja excluir o arquivo \'{{ file }}\'?');">
+                                    <button type="submit" class="btn-delete">
+                                        🗑️ Excluir
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                 {% endfor %}
                 </tbody>
             </table>
         {% else %}
-            <p>Nenhum arquivo de extração foi gerado ainda.</p>
+            <p>📭 Nenhum arquivo de extração foi gerado ainda.</p>
         {% endif %}
     </main>
+
+    <script>
+        // Adiciona indicador de loading quando formulário é submetido
+        document.getElementById('extractForm').addEventListener('submit', function() {
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            
+            submitBtn.style.display = 'none';
+            loadingIndicator.style.display = 'flex';
+        });
+
+        // Adiciona feedback visual aos botões
+        document.querySelectorAll('.btn-download, .btn-delete').forEach(button => {
+            button.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            });
+        });
+    </script>
 </body>
 </html>

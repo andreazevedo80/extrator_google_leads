@@ -9,7 +9,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, NoSuchElementException
 
 def setup_driver():
     options = webdriver.ChromeOptions()
@@ -41,41 +41,47 @@ def parse_address(address_string):
         address_string = address_string.replace(parsed['CEP'], '').strip()
 
     # 2. Extrai Estado (ex: PE)
-    state_match = re.search(r'([A-Z]{2}),?$', address_string.strip(' ,-'))
+    state_match = re.search(r'([A-Z]{2}),?\s*$', address_string.strip(' ,-'))
     if state_match:
         parsed['Estado'] = state_match.group(1)
         # Remove o estado e o separador (hífen ou vírgula) que o precede
-        address_string = re.sub(r'[\s,-]+' + parsed['Estado'] + r',?$', '', address_string).strip(' ,-')
+        address_string = re.sub(r'[\s,-]+' + parsed['Estado'] + r',?\s*$', '', address_string).strip(' ,-')
 
     # 3. O que sobrou, divide entre cidade e o resto
-    parts = address_string.split(',')
+    parts = [p.strip() for p in address_string.split(',') if p.strip()]
     if len(parts) > 1:
-        # Pega a última parte como a cidade (ex: Recife)
+        # Pega a última parte como cidade/bairro
         cidade_bairro_part = parts[-1]
         cidade_bairro_split = [p.strip() for p in cidade_bairro_part.split('-') if p.strip()]
         
-        if len(cidade_bairro_split) > 1:
-            parsed['Bairro'] = cidade_bairro_split[-1]
-            parsed['Cidade'] = ' '.join(cidade_bairro_split[:-1])
+        if len(cidade_bairro_split) >= 2:
+            parsed['Cidade'] = cidade_bairro_split[-1]
+            parsed['Bairro'] = cidade_bairro_split[-2] if len(cidade_bairro_split) > 1 else None
         else:
             parsed['Cidade'] = cidade_bairro_part.strip()
             parsed['Bairro'] = None
             
-        address_string = parts[0].strip() # O que sobrou é logradouro e número
+        # Remove a última parte (cidade/bairro) das parts
+        logradouro_parts = parts[:-1]
+        address_string = ', '.join(logradouro_parts)
     
     # 4. Separa número do logradouro
-    number_match = re.search(r'[,]?\s+([\d]+[\w]*)$', address_string)
-    if number_match:
-        parsed['Número'] = number_match.group(1)
-        parsed['Logradouro'] = address_string[:number_match.start()].strip(' ,')
-    else:
-        parsed['Logradouro'] = address_string
-        parsed['Número'] = None
-
+    if address_string:
+        # Procura por número no final (pode ter letra junto, como "166 - Sala 13")
+        number_match = re.search(r',?\s*(\d+(?:\s*-\s*[\w\s]+)?)\s*$', address_string)
+        if number_match:
+            parsed['Número'] = number_match.group(1).strip()
+            parsed['Logradouro'] = address_string[:number_match.start()].strip(' ,-')
+        else:
+            parsed['Logradouro'] = address_string
+            parsed['Número'] = None
+    
     return parsed
 
 def save_to_csv(data, query):
-    if not data: return "Nenhum dado para salvar."
+    if not data: 
+        return "Nenhum dado para salvar."
+    
     # A ordem das colunas aqui deve ser a mesma do seu template CSV
     header_template = ['Nome Fantasia Empresa','CNPJ Empresa','Segmento','Telefone Contato','Email Contato','Nome Contato','CEP','Logradouro','Número','Bairro','Cidade','Estado','Título Oportunidade','Valor Oportunidade']
     df = pd.DataFrame(data)
@@ -94,7 +100,7 @@ def save_to_csv(data, query):
     timestamp = time.strftime("%Y%m%d-%H%M%S")
     filename = f"{timestamp}_{safe_query_name}.csv"
     output_path = os.path.join(output_dir, filename)
-    df.to_csv(output_path, index=False, sep=',')
+    df.to_csv(output_path, index=False, sep=',', encoding='utf-8')
     return f"Dados salvos com sucesso em: {output_path}"
 
 def run_extraction(query, segmento, max_results, job_id):
@@ -107,102 +113,169 @@ def run_extraction(query, segmento, max_results, job_id):
     
     log(f"Iniciando extração para: '{query}' com segmento '{segmento}'")
     driver = None
+    results = []
+    
     try:
         driver = setup_driver()
         log("Navegador configurado.")
-        url = f"http://googleusercontent.com/maps/google.com/0{query.replace(' ', '+')}"
+        
+        # URL CORRETA do Google Maps
+        url = f"https://www.google.com/maps/search/{query.replace(' ', '+')}"
         driver.get(url)
         log(f"Acessando URL: {url}")
-        time.sleep(4)
+        time.sleep(5)
 
+        # Tenta lidar com formulário de consentimento se aparecer
         try:
-            consent_form = WebDriverWait(driver, 5).until(EC.presence_of_element_located((By.CSS_SELECTOR, "form[action*='consent']")))
-            reject_button = consent_form.find_element(By.XPATH, ".//button[.//span[contains(text(), 'Rejeitar tudo')]]")
+            consent_form = WebDriverWait(driver, 5).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "form[action*='consent']"))
+            )
+            reject_button = consent_form.find_element(
+                By.XPATH, ".//button[.//span[contains(text(), 'Rejeitar tudo')]]"
+            )
             reject_button.click()
-            log("Formulário de consentimento encontrado e clicado.")
+            log("Formulário de consentimento encontrado e rejeitado.")
             time.sleep(2)
         except Exception:
             log("Nenhum formulário de consentimento encontrado, continuando...")
             
-        scrollable_div_selector = 'div[role="feed"]'
-        WebDriverWait(driver, 20).until(EC.visibility_of_element_located((By.CSS_SELECTOR, scrollable_div_selector)))
-        log("Página de resultados carregada, iniciando coleta de URLs.")
+        # Aguarda a lista de resultados carregar
+        try:
+            WebDriverWait(driver, 20).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, 'div[role="feed"]'))
+            )
+            log("Página de resultados carregada.")
+        except TimeoutException:
+            log("ERRO: Página de resultados não carregou. Verifique a consulta.")
+            return
 
-        # ETAPA 1: COLETAR URLs PARA EVITAR ERROS 'STALE'
-        urls = []
-        unique_urls = set()
-        last_height, scroll_attempts = 0, 0
+        # NOVA ESTRATÉGIA: Clica diretamente nos itens da lista lateral
+        scroll_attempts = 0
+        processed_names = set()  # Para evitar duplicatas
         
-        while True:
-            item_links = driver.find_elements(By.CSS_SELECTOR, 'a.hfpxzc')
-            for link in item_links:
-                href = link.get_attribute('href')
-                if href and href.startswith("https://www.google.com/maps/place/Leite+Neves+Advogado+de+Tr%C3%A2nsito/data=!4m7!3m6!1s0x7ab19cfa868cdcb:0xb00bf0c876e09b08!8m2!3d-8.031359!4d-34.938665!16s%2Fg%2F11fr15q1g4!19sChIJy81oqM8ZqwcRCJvgdsjwC7A?authuser=0&hl=pt-BR&rclk=1") and href not in unique_urls:
-                    unique_urls.add(href)
-                    urls.append(href)
-            
-            log(f"Encontradas {len(urls)} URLs únicas até agora.")
-            if max_results and len(urls) >= max_results:
-                log(f"Limite de {max_results} URLs coletadas.")
-                urls = urls[:max_results] # Garante que a lista tenha o tamanho exato
-                break
-                
-            scroll_element = driver.find_element(By.CSS_SELECTOR, scrollable_div_selector)
-            driver.execute_script('arguments[0].scrollTop = arguments[0].scrollHeight', scroll_element)
-            time.sleep(3)
-            new_height = driver.execute_script("return arguments[0].scrollHeight", scroll_element)
-            
-            if new_height == last_height:
-                scroll_attempts += 1
-                if scroll_attempts > 3:
-                    log("Final da página alcançado. Coleta de URLs terminada.")
-                    break
-            else:
-                scroll_attempts = 0
-            last_height = new_height
-        
-        # ETAPA 2: VISITAR CADA URL E EXTRAIR OS DETALHES
-        log(f"\nIniciando extração de detalhes para {len(urls)} locais...")
-        results = []
-        
-        for i, place_url in enumerate(urls):
-            data = {'Segmento': segmento}
+        while len(results) < (max_results or 50):
             try:
-                driver.get(place_url)
-                log(f"({i+1}/{len(urls)}) Acessando URL do local...")
-
-                wait = WebDriverWait(driver, 10)
-                # Seletor para o nome, baseado no seu HTML
-                h1_selector = "h1.DUwDvf.lfPIob"
-                data['Nome Fantasia Empresa'] = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, h1_selector))).text
+                # Encontra todos os links clicáveis na lista lateral
+                item_links = driver.find_elements(By.CSS_SELECTOR, 'a.hfpxzc')
                 
-                # Seletor para o endereço, usando o data-item-id que você encontrou
-                address_selector = "button[data-item-id='address']"
-                address_string = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, address_selector))).get_attribute('aria-label').replace("Endereço:", "").strip()
+                if not item_links:
+                    log("Nenhum item encontrado na lista.")
+                    break
                 
-                # Seletor para o telefone
-                phone_selector = "button[data-item-id^='phone:tel:']" # Começa com 'phone:tel:'
-                data['Telefone Contato'] = wait.until(EC.visibility_of_element_located((By.CSS_SELECTOR, phone_selector))).get_attribute('aria-label').replace("Telefone:", "").strip()
-
-                # Usa nossa nova função para quebrar o endereço
-                parsed_address = parse_address(address_string)
-                data.update(parsed_address) # Adiciona os dados do endereço ao nosso dicionário
+                current_batch_found = False
                 
-                results.append(data)
-                log(f"   -> Extraído: {data['Nome Fantasia Empresa']}")
-
-            except TimeoutException:
-                log(f"   -> ERRO: Detalhes não carregaram a tempo para a URL. Pulando.")
+                for link in item_links:
+                    if len(results) >= (max_results or 50):
+                        break
+                        
+                    try:
+                        # Pega o nome do estabelecimento do aria-label
+                        aria_label = link.get_attribute('aria-label')
+                        if not aria_label or aria_label in processed_names:
+                            continue
+                            
+                        processed_names.add(aria_label)
+                        current_batch_found = True
+                        
+                        log(f"Clicando em: {aria_label}")
+                        
+                        # Clica no item
+                        driver.execute_script("arguments[0].click();", link)
+                        time.sleep(3)  # Aguarda carregar os detalhes
+                        
+                        # Extrai os dados do painel direito
+                        data = extract_business_data(driver, segmento, log)
+                        
+                        if data and data.get('Nome Fantasia Empresa'):
+                            results.append(data)
+                            log(f"   -> Extraído com sucesso: {data['Nome Fantasia Empresa']}")
+                        else:
+                            log(f"   -> ERRO: Não foi possível extrair dados para {aria_label}")
+                            
+                    except Exception as e:
+                        log(f"   -> ERRO ao processar item: {e}")
+                        continue
+                
+                # Se não encontrou novos itens, tenta fazer scroll para carregar mais
+                if not current_batch_found:
+                    scroll_attempts += 1
+                    if scroll_attempts > 3:
+                        log("Não há mais resultados para carregar.")
+                        break
+                        
+                    # Faz scroll na lista lateral
+                    scrollable_div = driver.find_element(By.CSS_SELECTOR, 'div[role="feed"]')
+                    driver.execute_script('arguments[0].scrollTop = arguments[0].scrollHeight', scrollable_div)
+                    time.sleep(3)
+                else:
+                    scroll_attempts = 0
+                    
             except Exception as e:
-                log(f"   -> ERRO desconhecido ao processar a URL: {e}")
+                log(f"ERRO durante o processo de extração: {e}")
+                break
 
         save_message = save_to_csv(results, query)
+        log(f"\nExtração finalizada! {len(results)} empresas extraídas.")
         log(save_message)
+        
     except Exception as e:
-        log(f"Ocorreu um erro fatal durante a extração: {e}")
+        log(f"Erro fatal durante a extração: {e}")
     finally:
         if driver:
             driver.quit()
         log("Processo de extração finalizado.")
-        with open(os.path.join('output', f'status_{job_id}.json'), 'w') as f:
-            json.dump({'status': 'complete'}, f)
+        # Marca o job como completo
+        try:
+            with open(os.path.join('output', f'status_{job_id}.json'), 'w') as f:
+                json.dump({'status': 'complete'}, f)
+        except Exception:
+            pass
+
+def extract_business_data(driver, segmento, log):
+    """
+    Extrai dados de uma empresa específica do painel direito do Google Maps
+    """
+    data = {'Segmento': segmento}
+    wait = WebDriverWait(driver, 10)
+    
+    try:
+        # 1. Nome da empresa
+        try:
+            nome_element = wait.until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "h1.DUwDvf.lfPIob"))
+            )
+            data['Nome Fantasia Empresa'] = nome_element.text.strip()
+        except:
+            log("   -> ERRO: Nome da empresa não encontrado")
+            return None
+        
+        # 2. Endereço
+        try:
+            address_button = driver.find_element(By.CSS_SELECTOR, "button[data-item-id='address']")
+            aria_label = address_button.get_attribute('aria-label')
+            if aria_label:
+                address_string = aria_label.replace("Endereço:", "").strip()
+                # Usa nossa função para parsear o endereço
+                parsed_address = parse_address(address_string)
+                data.update(parsed_address)
+        except NoSuchElementException:
+            log("   -> Endereço não encontrado")
+        except Exception as e:
+            log(f"   -> ERRO ao extrair endereço: {e}")
+        
+        # 3. Telefone
+        try:
+            phone_button = driver.find_element(By.CSS_SELECTOR, "button[data-item-id^='phone:tel:']")
+            aria_label = phone_button.get_attribute('aria-label')
+            if aria_label:
+                data['Telefone Contato'] = aria_label.replace("Telefone:", "").strip()
+        except NoSuchElementException:
+            log("   -> Telefone não encontrado")
+        except Exception as e:
+            log(f"   -> ERRO ao extrair telefone: {e}")
+        
+        return data
+        
+    except Exception as e:
+        log(f"   -> ERRO geral na extração de dados: {e}")
+        return None
