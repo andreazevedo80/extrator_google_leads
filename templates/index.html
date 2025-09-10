@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extrator Google Maps</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body { padding: 2rem; }
+        .flash { padding: 1rem; margin-bottom: 1rem; border-radius: 0.25rem; }
+        .flash.success { background-color: #d4edda; color: #155724; }
+        .flash.error { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>Extrator Google Maps</h1>
+        <p>Preencha os campos abaixo para iniciar uma nova extração de dados.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/extract" method="post">
+            <label for="query">Termo de Busca</label>
+            <input type="text" id="query" name="query" placeholder="Ex: restaurantes em Recife" required>
+            
+            <label for="segmento">Segmento</label>
+            <input type="text" id="segmento" name="segmento" placeholder="Ex: Alimentação" required>
+            
+            <button type="submit">Iniciar Extração</button>
+        </form>
+
+        <hr>
+
+        <h2>Arquivos Gerados</h2>
+        {% if files %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Arquivo</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for file in files %}
+                    <tr>
+                        <td>{{ file }}</td>
+                        <td><a href="/download/{{ file }}">Baixar</a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>Nenhum arquivo de extração foi gerado ainda.</p>
+        {% endif %}
+    </main>
+</body>
+</html>
