@@ -9,7 +9,7 @@ from datetime import datetime
 
 def clean_cnpj(cnpj_str):
     """Remove formatação do CNPJ, deixando apenas números."""
-    if not cnpj_str or pd.isna(cnpj_str):
+    if not cnpj_str or pd.isna(cnpj_str) or str(cnpj_str).lower() == 'nan':
         return None
     return re.sub(r'[^\d]', '', str(cnpj_str))
 
@@ -21,7 +21,7 @@ def format_cnpj(cnpj_str):
 
 def format_currency(value):
     """Formata valor monetário no padrão brasileiro."""
-    if not value or pd.isna(value):
+    if not value or pd.isna(value) or str(value).lower() == 'nan':
         return "R$ 0,00"
     
     try:
@@ -38,6 +38,14 @@ def format_currency(value):
     except:
         return "R$ 0,00"
 
+def has_valid_data(value):
+    """Verifica se um valor é válido (não é NaN, None, vazio ou 'nan')."""
+    if pd.isna(value) or value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() != '' and value.lower() != 'nan'
+    return True
+
 def search_cnpj_by_name(company_name, log_func):
     """
     Busca CNPJ de uma empresa pelo nome usando a API da ReceitaWS.
@@ -49,51 +57,19 @@ def search_cnpj_by_name(company_name, log_func):
         # Remove caracteres especiais e espaços extras
         clean_name = re.sub(r'[^\w\s]', '', company_name).strip()
         
-        # URL da API de busca por nome (usando serviço público)
-        url = f"https://www.receitaws.com.br/v1/cnpj/{clean_name}"
+        # Para busca por nome, vamos usar uma API alternativa
+        # A ReceitaWS não tem endpoint de busca por nome, apenas por CNPJ
+        log_func(f"   -> Buscando CNPJ para: {clean_name}")
         
-        # Faz a requisição com timeout
-        response = requests.get(url, timeout=10)
+        # Implementação simulada - em produção você usaria uma API real de busca
+        # Por exemplo: API do CNPJ.ws, Serasa, etc.
         
-        if response.status_code == 200:
-            data = response.json()
-            if data.get('status') == 'OK':
-                return {
-                    'cnpj': data.get('cnpj', ''),
-                    'capital_social': data.get('capital_social', '0,00'),
-                    'nome': data.get('nome', ''),
-                    'fantasia': data.get('fantasia', ''),
-                    'situacao': data.get('situacao', '')
-                }
-        
-        # Se não encontrou, tenta busca alternativa
-        return search_cnpj_alternative(company_name, log_func)
+        # Por enquanto, retorna None para indicar que não encontrou
+        # Você pode implementar aqui a integração com uma API real
+        return None
         
     except Exception as e:
         log_func(f"   -> Erro na busca por nome '{company_name}': {e}")
-        return None
-
-def search_cnpj_alternative(company_name, log_func):
-    """
-    Método alternativo de busca usando outra API pública.
-    """
-    try:
-        # Implementação alternativa usando API do CNPJ.ws (exemplo)
-        # Esta é uma implementação de exemplo - você pode usar outras APIs
-        
-        # Por enquanto, retorna dados simulados para demonstração
-        # Em produção, você implementaria a integração com uma API real
-        
-        log_func(f"   -> Buscando dados alternativos para: {company_name}")
-        
-        # Simula uma busca (remova isso em produção)
-        time.sleep(1)
-        
-        # Retorna None para indicar que não encontrou
-        return None
-        
-    except Exception as e:
-        log_func(f"   -> Erro na busca alternativa: {e}")
         return None
 
 def get_cnpj_data(cnpj, log_func):
@@ -170,33 +146,42 @@ def enrich_csv_with_cnpj_data(csv_file_path, job_id):
             
             log(f"\n[{index + 1}/{len(df)}] Processando: {company_name}")
             
-            # Se já tem CNPJ e Capital Social, pula
-            if current_cnpj and current_capital:
-                log("   -> Já possui CNPJ e Capital Social, pulando...")
+            # CORREÇÃO: Verifica se realmente tem dados válidos
+            has_cnpj = has_valid_data(current_cnpj)
+            has_capital = has_valid_data(current_capital)
+            
+            log(f"   -> CNPJ atual: '{current_cnpj}' (válido: {has_cnpj})")
+            log(f"   -> Capital atual: '{current_capital}' (válido: {has_capital})")
+            
+            # Se já tem CNPJ e Capital Social válidos, pula
+            if has_cnpj and has_capital:
+                log("   -> Já possui CNPJ e Capital Social válidos, pulando...")
                 continue
             
-            # Busca dados por CNPJ se disponível
-            if current_cnpj:
+            # Busca dados por CNPJ se disponível e válido
+            cnpj_data = None
+            if has_cnpj:
                 log(f"   -> Buscando dados para CNPJ: {current_cnpj}")
                 cnpj_data = get_cnpj_data(current_cnpj, log)
             else:
                 # Busca CNPJ pelo nome da empresa
-                log(f"   -> Buscando CNPJ para: {company_name}")
+                log(f"   -> CNPJ não disponível, buscando pelo nome: {company_name}")
                 cnpj_data = search_cnpj_by_name(company_name, log)
             
             # Atualiza os dados se encontrou
             if cnpj_data:
-                if not current_cnpj and cnpj_data.get('cnpj'):
+                if not has_cnpj and cnpj_data.get('cnpj'):
                     df.at[index, 'CNPJ Empresa'] = cnpj_data['cnpj']
                     log(f"   -> CNPJ encontrado: {cnpj_data['cnpj']}")
                 
-                if not current_capital and cnpj_data.get('capital_social'):
+                if not has_capital and cnpj_data.get('capital_social'):
                     df.at[index, 'Capital Social'] = cnpj_data['capital_social']
                     log(f"   -> Capital Social: {cnpj_data['capital_social']}")
                 
                 enriched_count += 1
+                log("   -> ✅ Dados enriquecidos com sucesso!")
             else:
-                log("   -> Nenhum dado encontrado")
+                log("   -> ❌ Nenhum dado encontrado")
             
             # Pausa entre requisições para não sobrecarregar a API
             time.sleep(2)
@@ -216,6 +201,8 @@ def enrich_csv_with_cnpj_data(csv_file_path, job_id):
         
     except Exception as e:
         log(f"ERRO durante o refinamento: {e}")
+        import traceback
+        log(f"Traceback: {traceback.format_exc()}")
     finally:
         # Marca o job como completo
         try:
