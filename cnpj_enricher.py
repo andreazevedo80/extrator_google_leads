@@ -144,8 +144,25 @@ def search_cnpj_by_name(company_name, city, log):
     if not has_valid_data(company_name):
         return []
 
-    name = re.sub(r"\s+", " ", str(company_name)).strip()
-    log(f"   -> Buscando CNPJ por nome: {name} (cidade: {city or '-'})")
+    # --- CORREÇÃO APLICADA AQUI ---
+    # 1. Limpa o nome da empresa para remover descrições longas do Google Maps
+    name = str(company_name)
+    # Remove qualquer coisa depois de ":"
+    name = name.split(":")[0]
+    # Remove palavras-chave comuns de descrição
+    common_terms = [
+        "Pronto Atendimento", "Urgência", "Emergência", "UTI",
+        "Maternidade", "Oncologia", "Hapvida", "(HMR)", "- HSA", "- HSE"
+    ]
+    for term in common_terms:
+        name = re.sub(r'\b' + re.escape(term) + r'\b', '', name, flags=re.IGNORECASE)
+
+    # Normaliza espaços em branco
+    name = re.sub(r"\s+", " ", name).strip()
+    # --- FIM DA CORREÇÃO ---
+
+    log(f"   -> Buscando CNPJ por nome limpo: '{name}' (cidade: {city or '-'})")
+
 
     strategies = [
         _search_on_cnpj_biz_by_name,
@@ -163,18 +180,24 @@ def search_cnpj_by_name(company_name, city, log):
                 if digits and len(digits) == 14 and digits not in seen:
                     seen.add(digits)
                     results.append(digits)
-            if results:
-                break  # já encontrou em uma fonte
+            # --- CORREÇÃO 2: REMOVIDO o break para tentar todas as fontes ---
+            # if results:
+            #     break
         except Exception as e:
             log(f"   -> Erro em estratégia {strat.__name__}: {e}")
 
+    # Pega apenas os resultados únicos no final
+    final_results = list(dict.fromkeys(results))
+
+
     # Loga o que achou
-    if results:
-        log(f"   -> CNPJs encontrados: {', '.join(results[:5])}{' ...' if len(results) > 5 else ''}")
+    if final_results:
+        log(f"   -> CNPJs encontrados: {', '.join(final_results[:5])}{' ...' if len(final_results) > 5 else ''}")
     else:
         log("   -> Nenhum CNPJ encontrado por nome")
 
-    return results
+    return final_results
+
 
 # ================ CAPITAL SOCIAL POR CNPJ (API + SCRAPING FALLBACK) ================
 
@@ -275,8 +298,8 @@ def enrich_step2_find_cnpj(csv_file_path, job_id):
             cur_cnpj = row.get("CNPJ Empresa", "")
 
             log(f"\n[{idx+1}/{total}] {name}")
-            has_cnpj = has_valid_data(cur_cnpj)
-            if has_cnpj and len(clean_cnpj(cur_cnpj) or "") == 14:
+            has_cnpj = has_valid_data(cur_cnpj) and len(clean_cnpj(cur_cnpj) or "") == 14
+            if has_cnpj:
                 log("   -> Já possui CNPJ, pulando")
                 continue
 
@@ -417,7 +440,7 @@ def enrich_csv_with_cnpj_data(csv_file_path, job_id):
             cur_capital = row.get("Capital Social", "")
 
             log(f"\n[{idx+1}/{total}] {name}")
-            
+
             has_cnpj = has_valid_data(cur_cnpj) and len(clean_cnpj(cur_cnpj) or "") == 14
             has_capital = has_valid_data(cur_capital)
 
