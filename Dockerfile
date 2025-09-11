@@ -28,12 +28,11 @@ RUN CHROME_DRIVER_URL=$(curl -sS https://googlechromelabs.github.io/chrome-for-t
 # Prepara o ambiente da aplicação
 WORKDIR /app
 
-# <-- MUDANÇA PRINCIPAL AQUI
-# Remove a cópia do requirements.txt e instala os pacotes diretamente
-RUN pip install --no-cache-dir gunicorn flask pandas selenium
-
 # Copia todos os arquivos da aplicação
 COPY . .
+
+# Instala os pacotes diretamente
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Garante que o script de inicialização seja executável
 RUN chmod +x /app/start_server.sh

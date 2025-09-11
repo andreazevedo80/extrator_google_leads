@@ -1,4 +1,4 @@
-# extractor_logic.py
+# extractor_logic.py - Versão 2 com Capital Social
 import time
 import os
 import re
@@ -60,11 +60,11 @@ def parse_address(address_string):
         else:
             parsed['Cidade'] = cidade_bairro_part.strip()
             parsed['Bairro'] = None
-            
+        
         # Remove a última parte (cidade/bairro) das parts
         logradouro_parts = parts[:-1]
         address_string = ', '.join(logradouro_parts)
-    
+        
     # 4. Separa número do logradouro
     if address_string:
         # Procura por número no final (pode ter letra junto, como "166 - Sala 13")
@@ -82,8 +82,13 @@ def save_to_csv(data, query):
     if not data: 
         return "Nenhum dado para salvar."
     
-    # A ordem das colunas aqui deve ser a mesma do seu template CSV
-    header_template = ['Nome Fantasia Empresa','CNPJ Empresa','Segmento','Telefone Contato','Email Contato','Nome Contato','CEP','Logradouro','Número','Bairro','Cidade','Estado','Título Oportunidade','Valor Oportunidade']
+    # ATUALIZADO: Nova ordem das colunas incluindo Capital Social
+    header_template = [
+        'Nome Fantasia Empresa', 'CNPJ Empresa', 'Capital Social', 'Segmento',
+        'Telefone Contato', 'Email Contato', 'Nome Contato', 'CEP', 'Logradouro',
+        'Número', 'Bairro', 'Cidade', 'Estado', 'Título Oportunidade', 'Valor Oportunidade'
+    ]
+    
     df = pd.DataFrame(data)
     
     # Garante que todas as colunas do template existam, preenchendo com vazio se não
@@ -138,7 +143,7 @@ def run_extraction(query, segmento, max_results, job_id):
             time.sleep(2)
         except Exception:
             log("Nenhum formulário de consentimento encontrado, continuando...")
-            
+        
         # Aguarda a lista de resultados carregar
         try:
             WebDriverWait(driver, 20).until(
@@ -167,13 +172,13 @@ def run_extraction(query, segmento, max_results, job_id):
                 for link in item_links:
                     if len(results) >= (max_results or 50):
                         break
-                        
+                    
                     try:
                         # Pega o nome do estabelecimento do aria-label
                         aria_label = link.get_attribute('aria-label')
                         if not aria_label or aria_label in processed_names:
                             continue
-                            
+                        
                         processed_names.add(aria_label)
                         current_batch_found = True
                         
@@ -191,7 +196,7 @@ def run_extraction(query, segmento, max_results, job_id):
                             log(f"   -> Extraído com sucesso: {data['Nome Fantasia Empresa']}")
                         else:
                             log(f"   -> ERRO: Não foi possível extrair dados para {aria_label}")
-                            
+                        
                     except Exception as e:
                         log(f"   -> ERRO ao processar item: {e}")
                         continue
@@ -202,14 +207,14 @@ def run_extraction(query, segmento, max_results, job_id):
                     if scroll_attempts > 3:
                         log("Não há mais resultados para carregar.")
                         break
-                        
+                    
                     # Faz scroll na lista lateral
                     scrollable_div = driver.find_element(By.CSS_SELECTOR, 'div[role="feed"]')
                     driver.execute_script('arguments[0].scrollTop = arguments[0].scrollHeight', scrollable_div)
                     time.sleep(3)
                 else:
                     scroll_attempts = 0
-                    
+                
             except Exception as e:
                 log(f"ERRO durante o processo de extração: {e}")
                 break
@@ -234,8 +239,12 @@ def run_extraction(query, segmento, max_results, job_id):
 def extract_business_data(driver, segmento, log):
     """
     Extrai dados de uma empresa específica do painel direito do Google Maps
+    ATUALIZADO: Inclui inicialização da coluna Capital Social
     """
-    data = {'Segmento': segmento}
+    data = {
+        'Segmento': segmento,
+        'Capital Social': ''  # NOVO: Inicializa vazio, será preenchido no refinamento
+    }
     wait = WebDriverWait(driver, 10)
     
     try:

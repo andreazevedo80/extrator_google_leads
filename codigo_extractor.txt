@@ -1,0 +1,864 @@
+Estrutura de pastas
+extrator_google_leads/
+├── templates/
+│   ├── index.html
+│   └── progress.html
+├── app.py
+├── docker-compose.yml
+├── Dockerfile
+├── extractor_logic.py
+├── start_server.sh
+└──template_importacao_v3.csv
+
+templates\index.html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extrator Google Maps - Azevix</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body { 
+            padding: 2rem; 
+        }
+        
+        .flash { 
+            padding: 1rem; 
+            margin-bottom: 1rem; 
+            border-radius: 0.5rem; 
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .flash.success { 
+            background-color: #d4edda; 
+            color: #155724; 
+            border-left-color: #28a745;
+        }
+        
+        .flash.error { 
+            background-color: #f8d7da; 
+            color: #721c24; 
+            border-left-color: #dc3545;
+        }
+
+        /* Melhor alinhamento dos botões */
+        .actions-cell { 
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-start;
+            gap: 0.75rem; 
+            min-height: 3rem; /* Garante altura mínima consistente */
+        }
+        
+        .actions-cell form { 
+            margin: 0; /* Remove margens */
+            display: flex;
+            align-items: center;
+        }
+
+        .actions-cell button,
+        .actions-cell a[role="button"] {
+            margin: 0; /* Remove margens dos botões */
+            height: 2.5rem; /* Altura fixa para alinhamento */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 80px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border-radius: 0.375rem;
+        }
+
+        /* Efeitos melhorados para os botões */
+        .btn-download {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white !important;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #0056b3, #004085);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white !important;
+            border: none;
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+        }
+
+        .btn-delete:hover {
+            background: linear-gradient(135deg, #c82333, #a71e2a);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-delete:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+        }
+
+        /* Botão principal melhorado */
+        button[type="submit"] {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            border: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+        }
+
+        button[type="submit"]:hover {
+            background: linear-gradient(135deg, #1e7e34, #155724);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+        }
+
+        /* Animação de entrada */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Melhorias na tabela */
+        table {
+            margin-top: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        table thead {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        }
+
+        table tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        table tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+
+        /* Estilo para inputs */
+        input[type="text"],
+        input[type="number"] {
+            transition: all 0.2s ease;
+            border: 2px solid #dee2e6;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        /* Header melhorado */
+        h1 {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Loading indicator para quando formulário é submetido */
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            color: #007bff;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>🗺️ Extrator Google Maps - Azevix</h1>
+        <p>Preencha os campos abaixo para iniciar uma nova extração de dados.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="/extract" method="post" id="extractForm">
+            <label for="query">🔍 Termo de Busca</label>
+            <input type="text" id="query" name="query" placeholder="Ex: restaurantes em Recife" required>
+            
+            <label for="segmento">🏢 Segmento</label>
+            <input type="text" id="segmento" name="segmento" placeholder="Ex: Alimentação" required>
+
+            <label for="max_results">📊 Quantidade Máxima (opcional)</label>
+            <input type="number" id="max_results" name="max_results" placeholder="Deixe em branco para extrair todos" min="1">
+            
+            <button type="submit" id="submitBtn">🚀 Iniciar Extração</button>
+            
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                Processando extração...
+            </div>
+        </form>
+
+        <hr>
+
+        <h2>📁 Arquivos Gerados</h2>
+        {% if files %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>📄 Arquivo</th>
+                        <th style="width: 20%;">⚡ Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for file in files %}
+                    <tr>
+                        <td style="word-break: break-all;">{{ file }}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <a href="/download/{{ file }}" class="btn-download" role="button">
+                                    📥 Baixar
+                                </a>
+                                
+                                <form action="{{ url_for('delete_file', filename=file) }}" method="post" onsubmit="return confirm('Tem certeza que deseja excluir o arquivo \'{{ file }}\'?');">
+                                    <button type="submit" class="btn-delete">
+                                        🗑️ Excluir
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>📭 Nenhum arquivo de extração foi gerado ainda.</p>
+        {% endif %}
+    </main>
+
+    <script>
+        // Adiciona indicador de loading quando formulário é submetido
+        document.getElementById('extractForm').addEventListener('submit', function() {
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            
+            submitBtn.style.display = 'none';
+            loadingIndicator.style.display = 'flex';
+        });
+
+        // Adiciona feedback visual aos botões
+        document.querySelectorAll('.btn-download, .btn-delete').forEach(button => {
+            button.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            });
+        });
+    </script>
+</body>
+</html>
+
+templates\progress.html
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progresso da Extração</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body { padding: 2rem; }
+        pre {
+            background-color: #2d2d2d;
+            color: #f1f1f1;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 300px;
+        }
+        .loader {
+            display: inline-block;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1 id="page-title">
+            Extração em Andamento
+            <progress id="progress-indicator" style="display: none;"></progress>
+        </h1>
+        <p>Acompanhe o progresso da sua extração em tempo real abaixo. Não feche esta aba.</p>
+
+        <pre id="log-output">Iniciando o processo, aguarde as primeiras mensagens...</pre>
+
+        <a href="/" role="button" id="back-button" class="secondary" style="display: none;">Voltar para a Página Inicial</a>
+    </main>
+
+    <script>
+        // Pega o ID do job a partir da URL da página
+        const job_id = window.location.pathname.split('/').pop();
+        const logOutput = document.getElementById('log-output');
+        const pageTitle = document.getElementById('page-title');
+        const backButton = document.getElementById('back-button');
+        const progressIndicator = document.getElementById('progress-indicator');
+        let initialLoad = true;
+        
+        // Função que busca o status no servidor
+        async function fetchStatus() {
+            try {
+                const response = await fetch(`/status/${job_id}`);
+                const data = await response.json();
+
+                if (initialLoad) {
+                    logOutput.textContent = ''; // Limpa a mensagem inicial
+                    progressIndicator.style.display = 'inline-block';
+                    initialLoad = false;
+                }
+
+                if (data.log_content) {
+                    logOutput.textContent = data.log_content;
+                    // Auto-scroll para o final do log
+                    logOutput.scrollTop = logOutput.scrollHeight;
+                }
+
+                // Se o job estiver completo, para de perguntar
+                if (data.status === 'complete') {
+                    clearInterval(intervalId);
+                    pageTitle.textContent = 'Extração Concluída!';
+                    backButton.style.display = 'block';
+                    progressIndicator.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Erro ao buscar status:', error);
+                logOutput.textContent += '\nErro de conexão com o servidor.';
+                clearInterval(intervalId);
+            }
+        }
+
+        // Inicia o processo, perguntando ao servidor a cada 3 segundos
+        const intervalId = setInterval(fetchStatus, 3000);
+        // Roda uma vez imediatamente
+        fetchStatus();
+    </script>
+</body>
+</html>
+
+app.py
+# app.py
+from flask import Flask, render_template, request, send_from_directory, flash, redirect, url_for, jsonify
+import os
+import threading
+import uuid
+import json
+# A importação do secure_filename não é mais necessária aqui
+from extractor_logic import run_extraction
+
+app = Flask(__name__)
+app.secret_key = 'uma-chave-secreta-muito-segura'
+
+OUTPUT_FOLDER = 'output'
+os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+
+@app.route('/')
+def index():
+    """Exibe a página principal e lista os arquivos disponíveis para download."""
+    try:
+        # --- CORREÇÃO 1: Filtrar apenas por arquivos .csv ---
+        files = sorted(
+            [f for f in os.listdir(OUTPUT_FOLDER) if f.endswith('.csv')],
+            reverse=True
+        )
+    except FileNotFoundError:
+        files = []
+    return render_template('index.html', files=files)
+
+@app.route('/extract', methods=['POST'])
+def extract():
+    """Recebe os dados do formulário e inicia a extração em uma nova thread."""
+    query = request.form.get('query')
+    segmento = request.form.get('segmento')
+    max_results_str = request.form.get('max_results')
+    max_results = int(max_results_str) if max_results_str and max_results_str.isdigit() else None
+
+    if not query or not segmento:
+        flash('Erro: Os campos de busca e segmento são obrigatórios.', 'error')
+        return redirect(url_for('index'))
+
+    job_id = str(uuid.uuid4())
+    
+    thread = threading.Thread(target=run_extraction, args=(query, segmento, max_results, job_id))
+    thread.start()
+
+    return redirect(url_for('progress', job_id=job_id))
+
+@app.route('/progress/<job_id>')
+def progress(job_id):
+    return render_template('progress.html', job_id=job_id)
+
+@app.route('/status/<job_id>')
+def status(job_id):
+    log_file_path = os.path.join(OUTPUT_FOLDER, f'log_{job_id}.txt')
+    status_file_path = os.path.join(OUTPUT_FOLDER, f'status_{job_id}.json')
+    
+    if os.path.exists(status_file_path):
+        return jsonify({'status': 'complete', 'log_content': read_log_file(log_file_path)})
+
+    return jsonify({'status': 'running', 'log_content': read_log_file(log_file_path)})
+
+def read_log_file(path):
+    if not os.path.exists(path):
+        return ""
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
+
+@app.route('/download/<filename>')
+def download_file(filename):
+    return send_from_directory(OUTPUT_FOLDER, filename, as_attachment=True)
+
+@app.route('/delete/<filename>', methods=['POST'])
+def delete_file(filename):
+    """Exclui um arquivo da pasta de output de forma segura."""
+    
+    # --- CORREÇÃO 2: Lógica de segurança sem alterar o nome do arquivo ---
+    
+    # Constrói o caminho completo usando o nome de arquivo original, sem modificá-lo
+    file_path = os.path.join(OUTPUT_FOLDER, filename)
+    
+    # Resolve para o caminho absoluto para a verificação de segurança
+    abs_file_path = os.path.abspath(file_path)
+    abs_output_path = os.path.abspath(OUTPUT_FOLDER)
+    
+    # Verificação de segurança: garante que o arquivo está DENTRO da pasta OUTPUT
+    if not abs_file_path.startswith(abs_output_path):
+        flash('Tentativa de exclusão inválida.', 'error')
+        return redirect(url_for('index'))
+
+    try:
+        if os.path.exists(abs_file_path):
+            os.remove(abs_file_path)
+            flash(f'Arquivo "{filename}" excluído com sucesso!', 'success')
+        else:
+            flash(f'Arquivo "{filename}" não encontrado.', 'error')
+    except Exception as e:
+        flash(f'Erro ao excluir o arquivo: {e}', 'error')
+
+    return redirect(url_for('index'))
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000)
+
+docker-compose.yml
+# docker-compose.yml
+version: "3.8"
+
+services:
+  # Define o nome do nosso serviço. Será usado como hostname na rede Docker.
+  extractor:
+    # Nome da imagem que será construída e usada.
+    image: extrator-web
+    # Instrui o Compose a construir a imagem a partir do Dockerfile no diretório atual ('.').
+    build: .
+    # Define um nome fixo para o contêiner para fácil identificação.
+    container_name: extrator-web-container
+    # Política de reinicialização. O contêiner irá reiniciar automaticamente a menos que seja parado manualmente.
+    restart: unless-stopped
+    # Mapeia a pasta 'output' local para a pasta '/app/output' no contêiner.
+    # Essencial para persistir os arquivos CSV gerados.
+    volumes:
+      - ./output:/app/output
+    # Conecta o contêiner à rede externa 'proxy-network'.
+    networks:
+      - proxy-network
+
+# Define as redes que serão usadas pelos serviços.
+networks:
+  # Declara que 'proxy-network' é uma rede já existente e gerenciada externamente.
+  proxy-network:
+    external: true
+
+Dockerfile
+# Dockerfile
+FROM python:3.11-slim
+
+# Variável de ambiente para o display virtual
+ENV DISPLAY=:99
+
+# Instala dependências do sistema
+RUN apt-get update && apt-get install -y \
+    wget gnupg unzip curl jq xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instala Google Chrome
+RUN mkdir -p /etc/apt/keyrings \
+    && wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg \
+    && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list \
+    && apt-get update \
+    && apt-get install -y google-chrome-stable \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instala o ChromeDriver correspondente
+RUN CHROME_DRIVER_URL=$(curl -sS https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json | jq -r '.channels.Stable.downloads.chromedriver[] | select(.platform=="linux64") | .url') \
+    && curl -sS -o /tmp/chromedriver.zip $CHROME_DRIVER_URL \
+    && unzip -qq /tmp/chromedriver.zip -d /usr/local/bin/ \
+    && mv /usr/local/bin/chromedriver-linux64/chromedriver /usr/local/bin/chromedriver \
+    && rm -rf /tmp/chromedriver.zip /usr/local/bin/chromedriver-linux64 \
+    && chmod +x /usr/local/bin/chromedriver
+
+# Prepara o ambiente da aplicação
+WORKDIR /app
+
+# <-- MUDANÇA PRINCIPAL AQUI
+# Remove a cópia do requirements.txt e instala os pacotes diretamente
+RUN pip install --no-cache-dir gunicorn flask pandas selenium
+
+# Copia todos os arquivos da aplicação
+COPY . .
+
+# Garante que o script de inicialização seja executável
+RUN chmod +x /app/start_server.sh
+
+# Expõe a porta que o Gunicorn vai usar
+EXPOSE 5000
+
+# Comando para iniciar o servidor
+CMD ["/app/start_server.sh"]
+
+extractor_logic.py
+# extractor_logic.py
+import time
+import os
+import re
+import pandas as pd
+import json
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import TimeoutException, NoSuchElementException
+
+def setup_driver():
+    options = webdriver.ChromeOptions()
+    options.add_experimental_option("excludeSwitches", ["enable-automation"])
+    options.add_experimental_option('useAutomationExtension', False)
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-blink-features=AutomationControlled")
+    options.add_argument("--window-size=1920,1080")
+    options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36")
+    service = Service()
+    return webdriver.Chrome(service=service, options=options)
+
+def parse_address(address_string):
+    """
+    Função especialista em quebrar um endereço brasileiro em partes.
+    Ex: "R. Terra Grande, 166 - Iputinga, Recife - PE, 50800-370"
+    """
+    if not address_string:
+        return {}
+
+    parsed = {}
+    
+    # 1. Extrai CEP (ex: 50800-370)
+    cep_match = re.search(r'(\d{5}-\d{3})', address_string)
+    if cep_match:
+        parsed['CEP'] = cep_match.group(1)
+        address_string = address_string.replace(parsed['CEP'], '').strip()
+
+    # 2. Extrai Estado (ex: PE)
+    state_match = re.search(r'([A-Z]{2}),?\s*$', address_string.strip(' ,-'))
+    if state_match:
+        parsed['Estado'] = state_match.group(1)
+        # Remove o estado e o separador (hífen ou vírgula) que o precede
+        address_string = re.sub(r'[\s,-]+' + parsed['Estado'] + r',?\s*$', '', address_string).strip(' ,-')
+
+    # 3. O que sobrou, divide entre cidade e o resto
+    parts = [p.strip() for p in address_string.split(',') if p.strip()]
+    if len(parts) > 1:
+        # Pega a última parte como cidade/bairro
+        cidade_bairro_part = parts[-1]
+        cidade_bairro_split = [p.strip() for p in cidade_bairro_part.split('-') if p.strip()]
+        
+        if len(cidade_bairro_split) >= 2:
+            parsed['Cidade'] = cidade_bairro_split[-1]
+            parsed['Bairro'] = cidade_bairro_split[-2] if len(cidade_bairro_split) > 1 else None
+        else:
+            parsed['Cidade'] = cidade_bairro_part.strip()
+            parsed['Bairro'] = None
+            
+        # Remove a última parte (cidade/bairro) das parts
+        logradouro_parts = parts[:-1]
+        address_string = ', '.join(logradouro_parts)
+    
+    # 4. Separa número do logradouro
+    if address_string:
+        # Procura por número no final (pode ter letra junto, como "166 - Sala 13")
+        number_match = re.search(r',?\s*(\d+(?:\s*-\s*[\w\s]+)?)\s*$', address_string)
+        if number_match:
+            parsed['Número'] = number_match.group(1).strip()
+            parsed['Logradouro'] = address_string[:number_match.start()].strip(' ,-')
+        else:
+            parsed['Logradouro'] = address_string
+            parsed['Número'] = None
+    
+    return parsed
+
+def save_to_csv(data, query):
+    if not data: 
+        return "Nenhum dado para salvar."
+    
+    # A ordem das colunas aqui deve ser a mesma do seu template CSV
+    header_template = ['Nome Fantasia Empresa','CNPJ Empresa','Segmento','Telefone Contato','Email Contato','Nome Contato','CEP','Logradouro','Número','Bairro','Cidade','Estado','Título Oportunidade','Valor Oportunidade']
+    df = pd.DataFrame(data)
+    
+    # Garante que todas as colunas do template existam, preenchendo com vazio se não
+    for col in header_template:
+        if col not in df.columns:
+            df[col] = ''
+    
+    # Reordena o DataFrame para bater com a ordem do template
+    df = df[header_template]
+    
+    output_dir = 'output'
+    os.makedirs(output_dir, exist_ok=True)
+    safe_query_name = "".join(x for x in query if x.isalnum() or x in " _-").rstrip()
+    timestamp = time.strftime("%Y%m%d-%H%M%S")
+    filename = f"{timestamp}_{safe_query_name}.csv"
+    output_path = os.path.join(output_dir, filename)
+    df.to_csv(output_path, index=False, sep=',', encoding='utf-8')
+    return f"Dados salvos com sucesso em: {output_path}"
+
+def run_extraction(query, segmento, max_results, job_id):
+    log_file_path = os.path.join('output', f'log_{job_id}.txt')
+    
+    def log(message):
+        print(message)
+        with open(log_file_path, 'a', encoding='utf-8') as f:
+            f.write(message + '\n')
+    
+    log(f"Iniciando extração para: '{query}' com segmento '{segmento}'")
+    driver = None
+    results = []
+    
+    try:
+        driver = setup_driver()
+        log("Navegador configurado.")
+        
+        # URL CORRETA do Google Maps
+        url = f"https://www.google.com/maps/search/{query.replace(' ', '+')}"
+        driver.get(url)
+        log(f"Acessando URL: {url}")
+        time.sleep(5)
+
+        # Tenta lidar com formulário de consentimento se aparecer
+        try:
+            consent_form = WebDriverWait(driver, 5).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "form[action*='consent']"))
+            )
+            reject_button = consent_form.find_element(
+                By.XPATH, ".//button[.//span[contains(text(), 'Rejeitar tudo')]]"
+            )
+            reject_button.click()
+            log("Formulário de consentimento encontrado e rejeitado.")
+            time.sleep(2)
+        except Exception:
+            log("Nenhum formulário de consentimento encontrado, continuando...")
+            
+        # Aguarda a lista de resultados carregar
+        try:
+            WebDriverWait(driver, 20).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, 'div[role="feed"]'))
+            )
+            log("Página de resultados carregada.")
+        except TimeoutException:
+            log("ERRO: Página de resultados não carregou. Verifique a consulta.")
+            return
+
+        # NOVA ESTRATÉGIA: Clica diretamente nos itens da lista lateral
+        scroll_attempts = 0
+        processed_names = set()  # Para evitar duplicatas
+        
+        while len(results) < (max_results or 50):
+            try:
+                # Encontra todos os links clicáveis na lista lateral
+                item_links = driver.find_elements(By.CSS_SELECTOR, 'a.hfpxzc')
+                
+                if not item_links:
+                    log("Nenhum item encontrado na lista.")
+                    break
+                
+                current_batch_found = False
+                
+                for link in item_links:
+                    if len(results) >= (max_results or 50):
+                        break
+                        
+                    try:
+                        # Pega o nome do estabelecimento do aria-label
+                        aria_label = link.get_attribute('aria-label')
+                        if not aria_label or aria_label in processed_names:
+                            continue
+                            
+                        processed_names.add(aria_label)
+                        current_batch_found = True
+                        
+                        log(f"Clicando em: {aria_label}")
+                        
+                        # Clica no item
+                        driver.execute_script("arguments[0].click();", link)
+                        time.sleep(3)  # Aguarda carregar os detalhes
+                        
+                        # Extrai os dados do painel direito
+                        data = extract_business_data(driver, segmento, log)
+                        
+                        if data and data.get('Nome Fantasia Empresa'):
+                            results.append(data)
+                            log(f"   -> Extraído com sucesso: {data['Nome Fantasia Empresa']}")
+                        else:
+                            log(f"   -> ERRO: Não foi possível extrair dados para {aria_label}")
+                            
+                    except Exception as e:
+                        log(f"   -> ERRO ao processar item: {e}")
+                        continue
+                
+                # Se não encontrou novos itens, tenta fazer scroll para carregar mais
+                if not current_batch_found:
+                    scroll_attempts += 1
+                    if scroll_attempts > 3:
+                        log("Não há mais resultados para carregar.")
+                        break
+                        
+                    # Faz scroll na lista lateral
+                    scrollable_div = driver.find_element(By.CSS_SELECTOR, 'div[role="feed"]')
+                    driver.execute_script('arguments[0].scrollTop = arguments[0].scrollHeight', scrollable_div)
+                    time.sleep(3)
+                else:
+                    scroll_attempts = 0
+                    
+            except Exception as e:
+                log(f"ERRO durante o processo de extração: {e}")
+                break
+
+        save_message = save_to_csv(results, query)
+        log(f"\nExtração finalizada! {len(results)} empresas extraídas.")
+        log(save_message)
+        
+    except Exception as e:
+        log(f"Erro fatal durante a extração: {e}")
+    finally:
+        if driver:
+            driver.quit()
+        log("Processo de extração finalizado.")
+        # Marca o job como completo
+        try:
+            with open(os.path.join('output', f'status_{job_id}.json'), 'w') as f:
+                json.dump({'status': 'complete'}, f)
+        except Exception:
+            pass
+
+def extract_business_data(driver, segmento, log):
+    """
+    Extrai dados de uma empresa específica do painel direito do Google Maps
+    """
+    data = {'Segmento': segmento}
+    wait = WebDriverWait(driver, 10)
+    
+    try:
+        # 1. Nome da empresa
+        try:
+            nome_element = wait.until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "h1.DUwDvf.lfPIob"))
+            )
+            data['Nome Fantasia Empresa'] = nome_element.text.strip()
+        except:
+            log("   -> ERRO: Nome da empresa não encontrado")
+            return None
+        
+        # 2. Endereço
+        try:
+            address_button = driver.find_element(By.CSS_SELECTOR, "button[data-item-id='address']")
+            aria_label = address_button.get_attribute('aria-label')
+            if aria_label:
+                address_string = aria_label.replace("Endereço:", "").strip()
+                # Usa nossa função para parsear o endereço
+                parsed_address = parse_address(address_string)
+                data.update(parsed_address)
+        except NoSuchElementException:
+            log("   -> Endereço não encontrado")
+        except Exception as e:
+            log(f"   -> ERRO ao extrair endereço: {e}")
+        
+        # 3. Telefone
+        try:
+            phone_button = driver.find_element(By.CSS_SELECTOR, "button[data-item-id^='phone:tel:']")
+            aria_label = phone_button.get_attribute('aria-label')
+            if aria_label:
+                data['Telefone Contato'] = aria_label.replace("Telefone:", "").strip()
+        except NoSuchElementException:
+            log("   -> Telefone não encontrado")
+        except Exception as e:
+            log(f"   -> ERRO ao extrair telefone: {e}")
+        
+        return data
+        
+    except Exception as e:
+        log(f"   -> ERRO geral na extração de dados: {e}")
+        return None
+
+start_server.sh
+#!/bin/bash
+# Inicia o servidor de display virtual em segundo plano
+Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
+
+# Inicia o servidor web Gunicorn
+# Ele irá servir a aplicação definida no arquivo 'app.py'
+exec gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --timeout 300 app:app
+
+template_importacao_v3.csv
+Nome Fantasia Empresa,CNPJ Empresa,Segmento,Telefone Contato,Email Contato,Nome Contato,CEP,Logradouro,Número,Bairro,Cidade,Estado,Título Oportunidade,Valor Oportunidade
+Exemplo Fantasia Completo,00.000.000/0001-00,Tecnologia,(11) 99999-8888,contato@exemplo.com,João Silva,50000-000,Rua Exemplo,123,Centro,São Paulo,SP,Novo Projeto de TI,15000.00
+Exemplo Mínimo,,Varejo,(81) 98877-6655,,,,,,,,,,
+
+

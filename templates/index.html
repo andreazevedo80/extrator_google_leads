@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extrator Google Maps - Azevix</title>
+    <title>Extrator Google Maps</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
     <style>
         body { 
@@ -36,19 +36,20 @@
             align-items: center; 
             justify-content: flex-start;
             gap: 0.75rem; 
-            min-height: 3rem; /* Garante altura mínima consistente */
+            min-height: 3rem;
+            flex-wrap: wrap; /* NOVO: Permite quebra de linha */
         }
         
         .actions-cell form { 
-            margin: 0; /* Remove margens */
+            margin: 0;
             display: flex;
             align-items: center;
         }
 
         .actions-cell button,
         .actions-cell a[role="button"] {
-            margin: 0; /* Remove margens dos botões */
-            height: 2.5rem; /* Altura fixa para alinhamento */
+            margin: 0;
+            height: 2.5rem;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -57,6 +58,7 @@
             transition: all 0.2s ease;
             text-decoration: none;
             border-radius: 0.375rem;
+            white-space: nowrap; /* NOVO: Evita quebra de texto */
         }
 
         /* Efeitos melhorados para os botões */
@@ -76,6 +78,25 @@
         .btn-download:active {
             transform: translateY(0);
             box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+        }
+
+        /* NOVO: Botão de refinamento */
+        .btn-refine {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white !important;
+            border: none;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+        }
+
+        .btn-refine:hover {
+            background: linear-gradient(135deg, #1e7e34, #155724);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-refine:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
         }
 
         .btn-delete {
@@ -191,19 +212,63 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* NOVO: Badge para indicar versão */
+        .version-badge {
+            background: linear-gradient(135deg, #6f42c1, #5a32a3);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 1rem;
+        }
+
+        /* NOVO: Destaque para novos recursos */
+        .new-feature {
+            position: relative;
+        }
+
+        .new-feature::after {
+            content: "NOVO!";
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc3545;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        /* Responsividade melhorada */
+        @media (max-width: 768px) {
+            .actions-cell {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+            }
+            
+            .actions-cell button,
+            .actions-cell a[role="button"] {
+                width: 100%;
+                min-width: auto;
+            }
+        }
     </style>
 </head>
 <body>
     <main class="container">
-        <h1>🗺️ Extrator Google Maps - Azevix</h1>
-        <p>Preencha os campos abaixo para iniciar uma nova extração de dados.</p>
+        <h1>🗺️ Extrator Google Maps - Azevix <span class="version-badge">v2.0</span></h1>
+        <p>Preencha os campos abaixo para iniciar uma nova extração de dados. <strong>Agora com Capital Social e refinamento de CNPJ!</strong></p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
-          {% if messages %}
-            {% for category, message in messages %}
-              <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
-          {% endif %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
         {% endwith %}
 
         <form action="/extract" method="post" id="extractForm">
@@ -228,36 +293,53 @@
 
         <h2>📁 Arquivos Gerados</h2>
         {% if files %}
-            <table>
-                <thead>
-                    <tr>
-                        <th>📄 Arquivo</th>
-                        <th style="width: 20%;">⚡ Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <table>
+            <thead>
+                <tr>
+                    <th>📄 Arquivo</th>
+                    <th style="width: 30%;">⚡ Ações</th>
+                </tr>
+            </thead>
+            <tbody>
                 {% for file in files %}
-                    <tr>
-                        <td style="word-break: break-all;">{{ file }}</td>
-                        <td>
-                            <div class="actions-cell">
-                                <a href="/download/{{ file }}" class="btn-download" role="button">
-                                    📥 Baixar
-                                </a>
-                                
-                                <form action="{{ url_for('delete_file', filename=file) }}" method="post" onsubmit="return confirm('Tem certeza que deseja excluir o arquivo \'{{ file }}\'?');">
-                                    <button type="submit" class="btn-delete">
-                                        🗑️ Excluir
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
+                <tr>
+                    <td style="word-break: break-all;">{{ file }}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <a href="/download/{{ file }}" class="btn-download" role="button">
+                                📥 Baixar
+                            </a>
+                            
+                            <!-- NOVO: Botão de refinamento -->
+                            <form action="{{ url_for('refine_data', filename=file) }}" method="post" class="new-feature">
+                                <button type="submit" class="btn-refine" title="Busca CNPJ e Capital Social das empresas">
+                                    🔍 Refinar
+                                </button>
+                            </form>
+                            
+                            <form action="{{ url_for('delete_file', filename=file) }}" method="post" onsubmit="return confirm('Tem certeza que deseja excluir o arquivo \'{{ file }}\'?');">
+                                <button type="submit" class="btn-delete">
+                                    🗑️ Excluir
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
                 {% endfor %}
-                </tbody>
-            </table>
+            </tbody>
+        </table>
+        
+        <!-- NOVO: Explicação sobre o refinamento -->
+        <div style="margin-top: 1rem; padding: 1rem; background-color: #e7f3ff; border-left: 4px solid #007bff; border-radius: 0.5rem;">
+            <h4 style="margin-top: 0; color: #0056b3;">💡 Sobre o Refinamento</h4>
+            <p style="margin-bottom: 0; font-size: 0.9rem;">
+                O botão <strong>"Refinar"</strong> busca automaticamente o CNPJ e Capital Social das empresas usando APIs públicas. 
+                O processo pode levar alguns minutos dependendo da quantidade de registros.
+            </p>
+        </div>
+        
         {% else %}
-            <p>📭 Nenhum arquivo de extração foi gerado ainda.</p>
+        <p>📭 Nenhum arquivo de extração foi gerado ainda.</p>
         {% endif %}
     </main>
 
@@ -272,12 +354,22 @@
         });
 
         // Adiciona feedback visual aos botões
-        document.querySelectorAll('.btn-download, .btn-delete').forEach(button => {
+        document.querySelectorAll('.btn-download, .btn-delete, .btn-refine').forEach(button => {
             button.addEventListener('click', function() {
                 this.style.transform = 'scale(0.95)';
                 setTimeout(() => {
                     this.style.transform = '';
                 }, 150);
+            });
+        });
+
+        // NOVO: Confirmação para refinamento
+        document.querySelectorAll('form[action*="/refine/"]').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                const filename = this.action.split('/').pop();
+                if (!confirm(`Deseja refinar o arquivo "${filename}" buscando CNPJ e Capital Social?\n\nEste processo pode levar alguns minutos.`)) {
+                    e.preventDefault();
+                }
             });
         });
     </script>
