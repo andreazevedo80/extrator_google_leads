@@ -1,11 +1,11 @@
-# app.py - Versão 2 com funcionalidade de refinamento
+# app.py - Versão 3 com busca real de CNPJ e Capital Social em 3 passos
 from flask import Flask, render_template, request, send_from_directory, flash, redirect, url_for, jsonify
 import os
 import threading
 import uuid
 import json
 from extractor_logic import run_extraction
-from cnpj_enricher import enrich_csv_with_cnpj_data
+from cnpj_enricher import enrich_csv_with_cnpj_data, enrich_step2_find_cnpj, enrich_step3_capital_by_cnpj
 
 app = Flask(__name__)
 app.secret_key = 'uma-chave-secreta-muito-segura'
@@ -46,7 +46,7 @@ def extract():
 
 @app.route('/refine/<filename>', methods=['POST'])
 def refine_data(filename):
-    """Inicia o processo de refinamento de dados com CNPJ e Capital Social."""
+    """Inicia o processo de refinamento completo (CNPJ + Capital Social)."""
     if not filename.endswith('.csv'):
         flash('Erro: Arquivo deve ser um CSV.', 'error')
         return redirect(url_for('index'))
@@ -58,8 +58,48 @@ def refine_data(filename):
 
     job_id = str(uuid.uuid4())
     
-    # Inicia o refinamento em uma thread separada
+    # Inicia o refinamento completo em uma thread separada
     thread = threading.Thread(target=enrich_csv_with_cnpj_data, args=(file_path, job_id))
+    thread.start()
+
+    return redirect(url_for('progress', job_id=job_id))
+
+@app.route('/refine/cnpj-by-name/<filename>', methods=['POST'])
+def refine_cnpj_by_name(filename):
+    """Passo 2: Busca CNPJ pelo nome da empresa."""
+    if not filename.endswith('.csv'):
+        flash('Erro: Arquivo deve ser um CSV.', 'error')
+        return redirect(url_for('index'))
+    
+    file_path = os.path.join(OUTPUT_FOLDER, filename)
+    if not os.path.exists(file_path):
+        flash('Erro: Arquivo não encontrado.', 'error')
+        return redirect(url_for('index'))
+
+    job_id = str(uuid.uuid4())
+    
+    # Inicia busca de CNPJ por nome em uma thread separada
+    thread = threading.Thread(target=enrich_step2_find_cnpj, args=(file_path, job_id))
+    thread.start()
+
+    return redirect(url_for('progress', job_id=job_id))
+
+@app.route('/refine/capital-by-cnpj/<filename>', methods=['POST'])
+def refine_capital_by_cnpj(filename):
+    """Passo 3: Busca Capital Social pelo CNPJ."""
+    if not filename.endswith('.csv'):
+        flash('Erro: Arquivo deve ser um CSV.', 'error')
+        return redirect(url_for('index'))
+    
+    file_path = os.path.join(OUTPUT_FOLDER, filename)
+    if not os.path.exists(file_path):
+        flash('Erro: Arquivo não encontrado.', 'error')
+        return redirect(url_for('index'))
+
+    job_id = str(uuid.uuid4())
+    
+    # Inicia busca de Capital Social por CNPJ em uma thread separada
+    thread = threading.Thread(target=enrich_step3_capital_by_cnpj, args=(file_path, job_id))
     thread.start()
 
     return redirect(url_for('progress', job_id=job_id))

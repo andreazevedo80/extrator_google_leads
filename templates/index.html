@@ -1,377 +1,250 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extrator Google Maps</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <title>Extrator Google Maps - Leads</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { 
-            padding: 2rem; 
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
         }
-        
-        .flash { 
-            padding: 1rem; 
-            margin-bottom: 1rem; 
-            border-radius: 0.5rem; 
-            border-left: 4px solid;
-            animation: slideIn 0.3s ease-out;
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
         }
-        
-        .flash.success { 
-            background-color: #d4edda; 
-            color: #155724; 
-            border-left-color: #28a745;
+        .btn-custom {
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
-        
-        .flash.error { 
-            background-color: #f8d7da; 
-            color: #721c24; 
-            border-left-color: #dc3545;
+        .file-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
         }
-
-        /* Melhor alinhamento dos botões */
-        .actions-cell { 
-            display: flex; 
-            align-items: center; 
-            justify-content: flex-start;
-            gap: 0.75rem; 
-            min-height: 3rem;
-            flex-wrap: wrap; /* NOVO: Permite quebra de linha */
-        }
-        
-        .actions-cell form { 
-            margin: 0;
-            display: flex;
-            align-items: center;
-        }
-
-        .actions-cell button,
-        .actions-cell a[role="button"] {
-            margin: 0;
-            height: 2.5rem;
-            display: flex;
+        .step-badge {
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 80px;
-            font-size: 0.875rem;
-            transition: all 0.2s ease;
-            text-decoration: none;
-            border-radius: 0.375rem;
-            white-space: nowrap; /* NOVO: Evita quebra de texto */
-        }
-
-        /* Efeitos melhorados para os botões */
-        .btn-download {
-            background: linear-gradient(135deg, #007bff, #0056b3);
-            color: white !important;
-            border: none;
-            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
-        }
-
-        .btn-download:hover {
-            background: linear-gradient(135deg, #0056b3, #004085);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
-        }
-
-        .btn-download:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
-        }
-
-        /* NOVO: Botão de refinamento */
-        .btn-refine {
-            background: linear-gradient(135deg, #28a745, #1e7e34);
-            color: white !important;
-            border: none;
-            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
-        }
-
-        .btn-refine:hover {
-            background: linear-gradient(135deg, #1e7e34, #155724);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
-        }
-
-        .btn-refine:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
-        }
-
-        .btn-delete {
-            background: linear-gradient(135deg, #dc3545, #c82333);
-            color: white !important;
-            border: none;
-            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
-        }
-
-        .btn-delete:hover {
-            background: linear-gradient(135deg, #c82333, #a71e2a);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
-        }
-
-        .btn-delete:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
-        }
-
-        /* Botão principal melhorado */
-        button[type="submit"] {
-            background: linear-gradient(135deg, #28a745, #1e7e34);
-            border: none;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
-        }
-
-        button[type="submit"]:hover {
-            background: linear-gradient(135deg, #1e7e34, #155724);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
-        }
-
-        button[type="submit"]:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
-        }
-
-        /* Animação de entrada */
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateX(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        /* Melhorias na tabela */
-        table {
-            margin-top: 1rem;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            border-radius: 0.5rem;
-            overflow: hidden;
-        }
-
-        table thead {
-            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-        }
-
-        table tbody tr {
-            transition: background-color 0.2s ease;
-        }
-
-        table tbody tr:hover {
-            background-color: rgba(0, 123, 255, 0.05);
-        }
-
-        /* Estilo para inputs */
-        input[type="text"],
-        input[type="number"] {
-            transition: all 0.2s ease;
-            border: 2px solid #dee2e6;
-        }
-
-        input[type="text"]:focus,
-        input[type="number"]:focus {
-            border-color: #007bff;
-            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-        }
-
-        /* Header melhorado */
-        h1 {
-            background: linear-gradient(135deg, #007bff, #0056b3);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 0.5rem;
-        }
-
-        /* Loading indicator para quando formulário é submetido */
-        .loading {
-            display: none;
-            align-items: center;
-            gap: 0.5rem;
-            color: #007bff;
-            font-weight: 500;
-        }
-
-        .spinner {
-            width: 1rem;
-            height: 1rem;
-            border: 2px solid #f3f3f3;
-            border-top: 2px solid #007bff;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* NOVO: Badge para indicar versão */
-        .version-badge {
-            background: linear-gradient(135deg, #6f42c1, #5a32a3);
-            color: white;
-            padding: 0.25rem 0.5rem;
-            border-radius: 1rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            margin-left: 1rem;
-        }
-
-        /* NOVO: Destaque para novos recursos */
-        .new-feature {
-            position: relative;
-        }
-
-        .new-feature::after {
-            content: "NOVO!";
-            position: absolute;
-            top: -8px;
-            right: -8px;
-            background: #dc3545;
-            color: white;
-            font-size: 0.6rem;
-            padding: 2px 6px;
-            border-radius: 10px;
             font-weight: bold;
+            margin-right: 10px;
         }
-
-        /* Responsividade melhorada */
-        @media (max-width: 768px) {
-            .actions-cell {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 0.5rem;
-            }
-            
-            .actions-cell button,
-            .actions-cell a[role="button"] {
-                width: 100%;
-                min-width: auto;
-            }
+        .btn-step {
+            margin: 2px;
+            font-size: 0.85em;
+        }
+        .process-flow {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
         }
     </style>
 </head>
-<body>
-    <main class="container">
-        <h1>🗺️ Extrator Google Maps - Azevix <span class="version-badge">v2.0</span></h1>
-        <p>Preencha os campos abaixo para iniciar uma nova extração de dados. <strong>Agora com Capital Social e refinamento de CNPJ!</strong></p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        {% for category, message in messages %}
-        <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-        {% endif %}
-        {% endwith %}
-
-        <form action="/extract" method="post" id="extractForm">
-            <label for="query">🔍 Termo de Busca</label>
-            <input type="text" id="query" name="query" placeholder="Ex: restaurantes em Recife" required>
-            
-            <label for="segmento">🏢 Segmento</label>
-            <input type="text" id="segmento" name="segmento" placeholder="Ex: Alimentação" required>
-
-            <label for="max_results">📊 Quantidade Máxima (opcional)</label>
-            <input type="number" id="max_results" name="max_results" placeholder="Deixe em branco para extrair todos" min="1">
-            
-            <button type="submit" id="submitBtn">🚀 Iniciar Extração</button>
-            
-            <div class="loading" id="loadingIndicator">
-                <div class="spinner"></div>
-                Processando extração...
-            </div>
-        </form>
-
-        <hr>
-
-        <h2>📁 Arquivos Gerados</h2>
-        {% if files %}
-        <table>
-            <thead>
-                <tr>
-                    <th>📄 Arquivo</th>
-                    <th style="width: 30%;">⚡ Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for file in files %}
-                <tr>
-                    <td style="word-break: break-all;">{{ file }}</td>
-                    <td>
-                        <div class="actions-cell">
-                            <a href="/download/{{ file }}" class="btn-download" role="button">
-                                📥 Baixar
-                            </a>
-                            
-                            <!-- NOVO: Botão de refinamento -->
-                            <form action="{{ url_for('refine_data', filename=file) }}" method="post" class="new-feature">
-                                <button type="submit" class="btn-refine" title="Busca CNPJ e Capital Social das empresas">
-                                    🔍 Refinar
-                                </button>
-                            </form>
-                            
-                            <form action="{{ url_for('delete_file', filename=file) }}" method="post" onsubmit="return confirm('Tem certeza que deseja excluir o arquivo \'{{ file }}\'?');">
-                                <button type="submit" class="btn-delete">
-                                    🗑️ Excluir
-                                </button>
-                            </form>
+<body class="gradient-bg">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card">
+                    <div class="card-header bg-primary text-white text-center py-4">
+                        <h1 class="mb-0"><i class="fas fa-map-marker-alt"></i> Extrator Google Maps</h1>
+                        <p class="mb-0">Geração de Leads com Busca Real de CNPJ e Capital Social</p>
+                    </div>
+                    <div class="card-body p-4">
+                        
+                        <!-- Fluxo do Processo -->
+                        <div class="process-flow">
+                            <h5><i class="fas fa-route"></i> Fluxo do Processo em 3 Passos</h5>
+                            <div class="row text-center">
+                                <div class="col-md-4">
+                                    <div class="step-badge">1</div>
+                                    <strong>Extração Google Maps</strong>
+                                    <p class="small text-muted">Busca empresas no Google Maps</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="step-badge">2</div>
+                                    <strong>Buscar CNPJ por Nome</strong>
+                                    <p class="small text-muted">Encontra CNPJ usando o nome da empresa</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="step-badge">3</div>
+                                    <strong>Buscar Capital por CNPJ</strong>
+                                    <p class="small text-muted">Obtém Capital Social usando o CNPJ</p>
+                                </div>
+                            </div>
                         </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        
-        <!-- NOVO: Explicação sobre o refinamento -->
-        <div style="margin-top: 1rem; padding: 1rem; background-color: #e7f3ff; border-left: 4px solid #007bff; border-radius: 0.5rem;">
-            <h4 style="margin-top: 0; color: #0056b3;">💡 Sobre o Refinamento</h4>
-            <p style="margin-bottom: 0; font-size: 0.9rem;">
-                O botão <strong>"Refinar"</strong> busca automaticamente o CNPJ e Capital Social das empresas usando APIs públicas. 
-                O processo pode levar alguns minutos dependendo da quantidade de registros.
-            </p>
+
+                        <!-- Formulário de Extração -->
+                        <form method="POST" action="/extract" class="mb-5">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="query" class="form-label"><i class="fas fa-search"></i> Termo de Busca</label>
+                                    <input type="text" class="form-control" id="query" name="query" 
+                                           placeholder="Ex: hospitais em Recife" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="segmento" class="form-label"><i class="fas fa-tags"></i> Segmento</label>
+                                    <input type="text" class="form-control" id="segmento" name="segmento" 
+                                           placeholder="Ex: Saude" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="max_results" class="form-label"><i class="fas fa-hashtag"></i> Máx. Resultados</label>
+                                    <input type="number" class="form-control" id="max_results" name="max_results" 
+                                           placeholder="Ex: 50" min="1" max="200">
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-custom">
+                                    <i class="fas fa-play"></i> Iniciar Extração (Passo 1)
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Lista de Arquivos -->
+                        {% if files %}
+                        <div class="mt-5">
+                            <h4><i class="fas fa-file-csv"></i> Arquivos Gerados ({{ files|length }})</h4>
+                            <div class="row">
+                                {% for file in files %}
+                                <div class="col-12 mb-3">
+                                    <div class="file-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    <i class="fas fa-file-csv text-success"></i> {{ file }}
+                                                </h6>
+                                                <small class="text-muted">
+                                                    {% if '_com_cnpj_' in file %}
+                                                        <span class="badge bg-info">Passo 2 Concluído</span> - Arquivo com CNPJs
+                                                    {% elif '_com_capital_' in file %}
+                                                        <span class="badge bg-success">Passo 3 Concluído</span> - Arquivo com Capital Social
+                                                    {% elif '_refinado_' in file %}
+                                                        <span class="badge bg-success">Refinamento Completo</span> - CNPJ + Capital Social
+                                                    {% else %}
+                                                        <span class="badge bg-primary">Passo 1 Concluído</span> - Dados do Google Maps
+                                                    {% endif %}
+                                                </small>
+                                            </div>
+                                            <div class="btn-group-vertical" role="group">
+                                                <!-- Botões de Ação -->
+                                                <div class="btn-group mb-2" role="group">
+                                                    <a href="/download/{{ file }}" class="btn btn-success btn-sm">
+                                                        <i class="fas fa-download"></i> Download
+                                                    </a>
+                                                    <form method="POST" action="/delete/{{ file }}" class="d-inline" 
+                                                          onsubmit="return confirm('Tem certeza que deseja excluir este arquivo?')">
+                                                        <button type="submit" class="btn btn-danger btn-sm">
+                                                            <i class="fas fa-trash"></i> Excluir
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                                
+                                                <!-- Botões de Refinamento -->
+                                                <div class="btn-group" role="group">
+                                                    {% if '_com_cnpj_' not in file and '_com_capital_' not in file and '_refinado_' not in file %}
+                                                        <!-- Arquivo do Passo 1 - pode fazer Passo 2 ou refinamento completo -->
+                                                        <form method="POST" action="/refine/cnpj-by-name/{{ file }}" class="d-inline">
+                                                            <button type="submit" class="btn btn-info btn-step">
+                                                                <i class="fas fa-search"></i> Passo 2: CNPJ
+                                                            </button>
+                                                        </form>
+                                                        <form method="POST" action="/refine/{{ file }}" class="d-inline">
+                                                            <button type="submit" class="btn btn-warning btn-step">
+                                                                <i class="fas fa-magic"></i> Completo
+                                                            </button>
+                                                        </form>
+                                                    {% elif '_com_cnpj_' in file and '_com_capital_' not in file %}
+                                                        <!-- Arquivo do Passo 2 - pode fazer Passo 3 -->
+                                                        <form method="POST" action="/refine/capital-by-cnpj/{{ file }}" class="d-inline">
+                                                            <button type="submit" class="btn btn-success btn-step">
+                                                                <i class="fas fa-dollar-sign"></i> Passo 3: Capital
+                                                            </button>
+                                                        </form>
+                                                    {% else %}
+                                                        <!-- Arquivo já processado completamente -->
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check"></i> Processamento Completo
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">Nenhum arquivo encontrado</h5>
+                            <p class="text-muted">Inicie uma extração para gerar seus primeiros leads!</p>
+                        </div>
+                        {% endif %}
+
+                        <!-- Mensagens Flash -->
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                <div class="mt-4">
+                                    {% for category, message in messages %}
+                                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                                            {{ message }}
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <!-- Informações Adicionais -->
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h5><i class="fas fa-info-circle"></i> Como Funciona</h5>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <h6><span class="step-badge">1</span>Extração Google Maps</h6>
+                                <p class="small">Busca empresas no Google Maps usando seu termo de busca e coleta informações básicas como nome, telefone, endereço.</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h6><span class="step-badge">2</span>Busca CNPJ por Nome</h6>
+                                <p class="small">Utiliza múltiplas fontes públicas para encontrar o CNPJ da empresa usando o nome coletado no Passo 1.</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h6><span class="step-badge">3</span>Busca Capital Social</h6>
+                                <p class="small">Com o CNPJ encontrado, consulta APIs públicas e fontes confiáveis para obter o Capital Social da empresa.</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-bolt"></i> Refinamento Completo</h6>
+                                <p class="small">Executa os Passos 2 e 3 em sequência, gerando um arquivo final com CNPJ e Capital Social preenchidos.</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-step-forward"></i> Refinamento por Etapas</h6>
+                                <p class="small">Permite executar cada passo individualmente, dando mais controle sobre o processo e permitindo verificações intermediárias.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        
-        {% else %}
-        <p>📭 Nenhum arquivo de extração foi gerado ainda.</p>
-        {% endif %}
-    </main>
+    </div>
 
-    <script>
-        // Adiciona indicador de loading quando formulário é submetido
-        document.getElementById('extractForm').addEventListener('submit', function() {
-            const submitBtn = document.getElementById('submitBtn');
-            const loadingIndicator = document.getElementById('loadingIndicator');
-            
-            submitBtn.style.display = 'none';
-            loadingIndicator.style.display = 'flex';
-        });
-
-        // Adiciona feedback visual aos botões
-        document.querySelectorAll('.btn-download, .btn-delete, .btn-refine').forEach(button => {
-            button.addEventListener('click', function() {
-                this.style.transform = 'scale(0.95)';
-                setTimeout(() => {
-                    this.style.transform = '';
-                }, 150);
-            });
-        });
-
-        // NOVO: Confirmação para refinamento
-        document.querySelectorAll('form[action*="/refine/"]').forEach(form => {
-            form.addEventListener('submit', function(e) {
-                const filename = this.action.split('/').pop();
-                if (!confirm(`Deseja refinar o arquivo "${filename}" buscando CNPJ e Capital Social?\n\nEste processo pode levar alguns minutos.`)) {
-                    e.preventDefault();
-                }
-            });
-        });
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
